@@ -5,11 +5,11 @@ import { db, schema } from "@/db";
 import { inboundSecretOk, mainWorkspaceId } from "@/lib/inbound";
 
 /**
- * Leads from the public website's forms (contact, free audit, free demo).
+ * Leads from the public website's forms (contact, free audit, free demo, page report).
  * Called server-to-server by scaleup-web over the Docker network, with a shared secret.
  */
 const body = z.object({
-  form: z.enum(["contact", "audit", "demo"]),
+  form: z.enum(["contact", "audit", "demo", "report"]),
   name: z.string().trim().min(1).max(120),
   phone: z.string().trim().max(40).optional().default(""),
   email: z.string().trim().max(160).optional().default(""),
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     workspaceId,
     leadId: lead.id,
     type: "form",
-    body: { contact: "Contact form message from the website", audit: "Free audit request from the website", demo: "Free demo request from the website" }[d.form],
+    body: { contact: "Contact form message from the website", audit: "Free audit request from the website", demo: "Free demo request from the website", report: "Free page report request from the profit tool" }[d.form],
     meta: { name: d.name, ...d.details }
   });
 

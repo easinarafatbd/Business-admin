@@ -22,6 +22,7 @@ const SOURCE_LABEL: Record<string, string> = {
   "website-contact": "Website · contact",
   "website-audit": "Website · free audit",
   "website-demo": "Website · free demo",
+  "website-report": "Website · page report",
   manual: "Manual"
 };
 

@@ -155,7 +155,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
                     <span className="min-w-0">
                       <span className="block truncate text-sm">{l.pageName}</span>
                       <span className="text-[11px] text-muted-2">
-                        {l.source === "website-demo" ? "Free demo" : l.source === "website-audit" ? "Free audit" : "Contact"} · {timeAgo(l.createdAt)}
+                        {l.source === "website-demo" ? "Free demo" : l.source === "website-report" ? "Page report" : l.source === "website-audit" ? "Free audit" : "Contact"} · {timeAgo(l.createdAt)}
                       </span>
                     </span>
                     <StatusBadge status={l.status} />

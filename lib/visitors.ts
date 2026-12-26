@@ -18,10 +18,14 @@ export const EVENT_LABELS: Record<string, string> = {
   video: "Played a video",
   "demo-kind": "Chose a shop type",
   "demo-order": "Tried the sample order button",
-  "demo-open": "Opened the free demo form"
+  "demo-open": "Opened the free demo form",
+  "profit-result": "Saw their profit result",
+  "profit-image": "Made the result picture",
+  "profit-share": "Shared the profit tool",
+  "profit-report": "Opened the page report form"
 };
 /** Clicks that show real interest. */
-export const KEY_EVENTS = ["whatsapp", "call", "email", "chat", "demo-open"];
+export const KEY_EVENTS = ["whatsapp", "call", "email", "chat", "demo-open", "profit-result", "profit-report"];
 
 export function readDevice(ua: string) {
   const device = /iPad|Tablet|Android(?!.*Mobile)/i.test(ua) ? "Tablet" : /Mobi|iPhone|Android/i.test(ua) ? "Phone" : "Computer";

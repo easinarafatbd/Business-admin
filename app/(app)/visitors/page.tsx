@@ -20,13 +20,14 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/visitor
   const since = dhakaDay(days - 1);
   const V = schema.siteVisitors;
   const E = schema.siteEvents;
+  const L = schema.leads;
   const counted = and(eq(E.workspaceId, user.workspaceId), gte(E.createdAt, since), eq(V.mine, false));
   const views = and(counted, eq(E.type, "view"));
   const people = sql<number>`count(distinct ${E.visitorId})::int`;
   // Today is shown by the hour, longer ranges by the day.
   const slot = days === 1 ? sql<string>`to_char(${E.createdAt} at time zone 'Asia/Dhaka', 'HH24')` : sql<string>`to_char(${E.createdAt} at time zone 'Asia/Dhaka', 'YYYY-MM-DD')`;
 
-  const [[total], bySlot, pages, sources, devices, actions, recent] = await Promise.all([
+  const [[total], bySlot, pages, sources, devices, actions, tool, asked, recent] = await Promise.all([
     db
       .select({
         people,
@@ -40,6 +41,15 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/visitor
     db.select({ name: V.source, n: people }).from(E).innerJoin(V, eq(V.id, E.visitorId)).where(views).groupBy(V.source).orderBy(desc(people)).limit(8),
     db.select({ name: sql<string>`coalesce(${V.device}, 'Other')`, n: people }).from(E).innerJoin(V, eq(V.id, E.visitorId)).where(views).groupBy(V.device).orderBy(desc(people)),
     db.select({ type: E.type, n: people }).from(E).innerJoin(V, eq(V.id, E.visitorId)).where(and(counted, sql`${E.type} <> 'view'`)).groupBy(E.type).orderBy(desc(people)),
+    // The profit tool, step by step.
+    db
+      .select({
+        opened: sql<number>`count(distinct ${E.visitorId}) filter (where ${E.type} = 'view' and ${E.path} = '/profit-check')::int`,
+        result: sql<number>`count(distinct ${E.visitorId}) filter (where ${E.type} = 'profit-result')::int`,
+        shared: sql<number>`count(distinct ${E.visitorId}) filter (where ${E.type} in ('profit-image', 'profit-share'))::int`
+      })
+      .from(E).innerJoin(V, eq(V.id, E.visitorId)).where(counted),
+    db.select({ n: sql<number>`count(*)::int` }).from(L).where(and(eq(L.workspaceId, user.workspaceId), eq(L.source, "website-report"), gte(L.createdAt, since))),
     db
       .select({
         v: V,
@@ -73,6 +83,13 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/visitor
     ["New visitors", nf.format(total.fresh)],
     ["Pages opened", nf.format(total.views)],
     ["Average time", duration(total.people ? Math.round(total.time / total.people) : 0)]
+  ];
+
+  const steps: [string, number, string?][] = [
+    ["Opened the tool", tool[0].opened],
+    ["Saw their result", tool[0].result],
+    ["Took the picture or shared", tool[0].shared],
+    ["Asked for a report", asked[0].n, "/leads?source=website-report"]
   ];
 
   return (
@@ -113,6 +130,18 @@ export default async function VisitorsPage({ searchParams }: PageProps<"/visitor
             <Ranked title="Where they came from" rows={sources} />
             <Ranked title="What they pressed" rows={actions.map((a) => ({ name: EVENT_LABELS[a.type] ?? a.type, n: a.n }))} empty="Nobody pressed a tracked button yet" />
             <Ranked title="Device" rows={devices} />
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-sm font-medium">Profit tool <span className="font-normal text-muted">scaleupweb.xyz/profit-check</span></h2>
+            <div className="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-4">
+              {steps.map(([k, v, href]) => (
+                <div key={k}>
+                  <div className="text-2xl font-semibold tracking-tight">{nf.format(v)}</div>
+                  <div className="mt-0.5 text-xs text-muted">{href ? <Link href={href} className="text-accent hover:underline">{k}</Link> : k}</div>
+                </div>
+              ))}
+            </div>
           </Card>
 
           <section>
