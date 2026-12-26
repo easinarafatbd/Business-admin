@@ -10,7 +10,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const M = schema.inboundMessages;
   const S = schema.invoiceSubmissions;
   const T = schema.tasks;
-  const [[ws], [unread], [review], [todo]] = await Promise.all([
+  const L = schema.leads;
+  const [[ws], [unread], [review], [todo], [demos]] = await Promise.all([
     db.select({ name: schema.workspaces.name }).from(schema.workspaces).where(eq(schema.workspaces.id, user.workspaceId)).limit(1),
     db
       .select({ n: sql<number>`count(distinct ${M.sender})::int` })
@@ -23,11 +24,16 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     db
       .select({ n: sql<number>`count(*)::int` })
       .from(T)
-      .where(and(eq(T.workspaceId, user.workspaceId), eq(T.state, "open"), lte(T.dueAt, endOfToday())))
+      .where(and(eq(T.workspaceId, user.workspaceId), eq(T.state, "open"), lte(T.dueAt, endOfToday()))),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(L)
+      .where(and(eq(L.workspaceId, user.workspaceId), eq(L.source, "website-demo"), eq(L.status, "new")))
   ]);
 
   const allowed = [
-    can(user, "leads") && ["/", "/leads", "/leads/lists", "/leads/import"],
+    can(user, "leads") && ["/", "/demos", "/leads", "/leads/lists", "/leads/import"],
+    can(user, "visitors") && "/visitors",
     can(user, "campaigns") && ["/today", "/sequences", "/campaigns", "/templates"],
     can(user, "inbox") && "/inbox",
     can(user, "channels") && "/channels",
@@ -40,7 +46,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <Sidebar userName={user.name} workspace={ws?.name ?? "Workspace"} badges={{ "/inbox": unread?.n ?? 0, "/invoices": review?.n ?? 0, "/today": can(user, "campaigns") ? (todo?.n ?? 0) : 0 }} allowed={allowed} />
+      <Sidebar userName={user.name} workspace={ws?.name ?? "Workspace"} badges={{ "/demos": demos?.n ?? 0, "/inbox": unread?.n ?? 0, "/invoices": review?.n ?? 0, "/today": can(user, "campaigns") ? (todo?.n ?? 0) : 0 }} allowed={allowed} />
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">{children}</main>
     </div>
   );

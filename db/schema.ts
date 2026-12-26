@@ -80,7 +80,7 @@ export const leads = pgTable(
     workspaceId: integer("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    /** import | website-contact | website-audit | manual */
+    /** import | website-contact | website-audit | website-demo | manual */
     source: text("source").notNull().default("import"),
     /** De-duplication key inside a workspace (e.g. the Facebook page link). */
     externalKey: text("external_key").notNull(),
@@ -846,3 +846,61 @@ export const planMessages = pgTable(
   (t) => [uniqueIndex("plan_messages_unique").on(t.stepId, t.leadId), index("plan_messages_seq_idx").on(t.sequenceId, t.leadId)]
 );
 export type PlanMessage = typeof planMessages.$inferSelect;
+
+/**
+ * Website statistics (scaleupweb.xyz), sent by the site's /api/track.
+ * One row per browser. "mine" hides your own visits from every number.
+ */
+export const siteVisitors = pgTable(
+  "site_visitors",
+  {
+    id: serial("id").primaryKey(),
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    /** Random number from the visitor's cookie. */
+    key: text("key").notNull(),
+    /** Your own name for this visitor. */
+    label: text("label"),
+    mine: boolean("mine").notNull().default(false),
+    /** Deleted after 90 days (see lib/visitors.ts). */
+    ip: text("ip"),
+    country: text("country"),
+    city: text("city"),
+    device: text("device"),
+    browser: text("browser"),
+    os: text("os"),
+    /** Where they came from the first time. */
+    source: text("source").notNull().default("Direct"),
+    firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),
+    lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [uniqueIndex("site_visitors_key_idx").on(t.workspaceId, t.key), index("site_visitors_seen_idx").on(t.workspaceId, t.lastSeen)]
+);
+
+/** Page views (type "view") and important clicks (whatsapp, call, demo-open, video…), in order. */
+export const siteEvents = pgTable(
+  "site_events",
+  {
+    id: serial("id").primaryKey(),
+    workspaceId: integer("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    visitorId: integer("visitor_id")
+      .notNull()
+      .references(() => siteVisitors.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    path: text("path").notNull(),
+    label: text("label"),
+    /** Views only: id from the browser, used to add the time and scroll when they leave. */
+    viewKey: text("view_key").unique(),
+    session: text("session"),
+    source: text("source"),
+    campaign: text("campaign"),
+    ip: text("ip"),
+    seconds: integer("seconds"),
+    scroll: integer("scroll"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [index("site_events_time_idx").on(t.workspaceId, t.createdAt), index("site_events_visitor_idx").on(t.visitorId, t.createdAt)]
+);

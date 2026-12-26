@@ -5,6 +5,8 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "@/db";
 import { LEAD_STATUSES } from "@/lib/constants";
 import { requireAccess } from "@/lib/auth";
+import { can } from "@/lib/permissions";
+import { Progress, RunningClients } from "@/components/overview/progress";
 import { nf, timeAgo } from "@/lib/utils";
 import { Card, StatusBadge } from "@/components/ui";
 
@@ -12,8 +14,15 @@ export const metadata = { title: "Dashboard" };
 
 const L = schema.leads;
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const user = await requireAccess("leads");
+  const view = (await searchParams).view === "month" ? "month" : "week";
+  const overview = (
+    <>
+      <Progress user={user} view={view} />
+      {can(user, "clients") && <RunningClients user={user} />}
+    </>
+  );
   const ws = eq(L.workspaceId, user.workspaceId);
   const filled = (c: AnyPgColumn) => sql<number>`count(*) filter (where ${c} is not null and ${c} <> '')::int`;
 
@@ -46,13 +55,17 @@ export default async function DashboardPage() {
 
   if (totals.total === 0) {
     return (
-      <div className="mx-auto max-w-xl py-20 text-center">
+      <div className="mx-auto max-w-6xl space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+      {overview}
+      <div className="mx-auto max-w-xl py-12 text-center">
         <FileSpreadsheet className="mx-auto h-10 w-10 text-accent" />
-        <h1 className="mt-5 text-2xl font-semibold">Welcome, {user.name.split(" ")[0]}</h1>
+        <h2 className="mt-5 text-xl font-semibold">Welcome, {user.name.split(" ")[0]}</h2>
         <p className="mt-2 text-muted">No leads yet. Import your Excel file to get started.</p>
         <Link href="/leads/import" className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-medium text-white">
           Import leads <ArrowUpRight className="h-4 w-4" />
         </Link>
+      </div>
       </div>
     );
   }
@@ -77,6 +90,8 @@ export default async function DashboardPage() {
           {lastImport ? `Last import ${timeAgo(lastImport.createdAt)} · ${lastImport.fileName}` : "Your sales pipeline at a glance."}
         </p>
       </div>
+
+      {overview}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
@@ -140,7 +155,7 @@ export default async function DashboardPage() {
                     <span className="min-w-0">
                       <span className="block truncate text-sm">{l.pageName}</span>
                       <span className="text-[11px] text-muted-2">
-                        {l.source === "website-audit" ? "Free audit" : "Contact"} · {timeAgo(l.createdAt)}
+                        {l.source === "website-demo" ? "Free demo" : l.source === "website-audit" ? "Free audit" : "Contact"} · {timeAgo(l.createdAt)}
                       </span>
                     </span>
                     <StatusBadge status={l.status} />

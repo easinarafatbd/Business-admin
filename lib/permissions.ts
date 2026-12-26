@@ -1,6 +1,7 @@
 /** Sections of the admin you can give a team member. Shared by server and browser. */
 export const PERMISSIONS = [
   { key: "leads", label: "Leads", desc: "See, edit, import and export leads", href: "/leads" },
+  { key: "visitors", label: "Visitors", desc: "See who opened the website and what they pressed", href: "/visitors" },
   { key: "campaigns", label: "Campaigns", desc: "Create and send SMS, WhatsApp and email campaigns", href: "/campaigns" },
   { key: "inbox", label: "Inbox", desc: "Read and answer replies", href: "/inbox" },
   { key: "channels", label: "Channels", desc: "Connect WhatsApp, email senders, SMS", href: "/channels" },

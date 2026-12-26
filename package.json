@@ -20,7 +20,7 @@
     "jose": "^6.2.15",
     "lucide-react": "^1.68.0",
     "mailparser": "3.12.2",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "nodemailer": "10.1.7",
     "postgres": "3.4.9",
     "react": "19.3.0",
@@ -36,7 +36,7 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"

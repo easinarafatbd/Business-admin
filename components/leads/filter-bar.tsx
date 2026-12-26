@@ -21,6 +21,7 @@ const SOURCE_LABEL: Record<string, string> = {
   import: "Excel import",
   "website-contact": "Website · contact",
   "website-audit": "Website · free audit",
+  "website-demo": "Website · free demo",
   manual: "Manual"
 };
 

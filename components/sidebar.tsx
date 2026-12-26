@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import {
   Bookmark,
   CalendarCheck,
+  Eye,
+  MonitorSmartphone,
   FileType2,
   Workflow,
   FileSpreadsheet,
@@ -30,6 +32,13 @@ const GROUPS: { title?: string; items: Item[] }[] = [
     items: [
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
       { href: "/today", label: "Today", icon: CalendarCheck }
+    ]
+  },
+  {
+    title: "Website",
+    items: [
+      { href: "/demos", label: "Free demos", icon: MonitorSmartphone },
+      { href: "/visitors", label: "Visitors", icon: Eye }
     ]
   },
   {
